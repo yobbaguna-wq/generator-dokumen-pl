@@ -1,0 +1,27 @@
+# Generator Dokumen Pengadaan Langsung — versi offline
+
+Aplikasi untuk membuat 17 dokumen pengadaan langsung dalam format Word (.docx), dari
+KAK sampai BA Pembayaran, sesuai template UPT. PLS dan Ekraf Wilwatikta. Bisa diinstal ke
+layar utama dan dipakai tanpa internet.
+
+## Isi
+- Input data pekerjaan, anggaran, pejabat, dan penyedia.
+- RAB dua jenis: satuan digabung (1 paket/EO) atau satuan per poin. Hasilnya RAB 1 (uraian saja) dan RAB 2 (uraian + nominal).
+- Jadwal dan nomor surat dengan format nomor otomatis, misal `000.3.2 / [NOMOR] / 118.7.101 / [TAHUN]`.
+- Unduh per dokumen atau semua sekaligus (.zip).
+
+## Cara pakai
+1. Buka alamat GitHub Pages repo ini di Chrome atau Edge (laptop / tablet / HP).
+2. Klik **Instal aplikasi** di kanan atas, atau menu ⋮ → **Instal aplikasi** / **Tambahkan ke layar utama**.
+3. Data tersimpan **di perangkat itu saja**. Simpan cadangan secara rutin:
+   tab **Unduh → Simpan data (.json)**.
+4. Untuk memindahkan data dari versi online (Claude), simpan data (.json) di sana lalu
+   **Muat data (.json)** di sini, dan sebaliknya.
+
+Fitur AI (isi latar belakang/maksud tujuan dengan AI, baca PDF jadwal hasil scan) hanya ada
+di versi online di Claude. Di versi ini tersedia **Isi otomatis (template)**, dan PDF jadwal yang
+teksnya bisa diblok tetap terbaca.
+
+Repo ini hanya berisi kode aplikasi. Tidak ada data pengadaan yang disimpan di GitHub.
+
+Design by: yb_wiguna
