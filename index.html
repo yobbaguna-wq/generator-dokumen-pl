@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
-<script>window.APP_VERSION='2026.12.07-0418';</script>
+<script>window.APP_VERSION='2026.12.07-0428';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -992,6 +992,30 @@ async function readUpload(file) {
   }
   return { imgs: imgs, text: text.trim() };
 }
+var tessP = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (tessP) return tessP;
+  tessP = new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.onload = function () { res(window.Tesseract); };
+    s.onerror = function () { tessP = null; rej(new Error('Pembaca teks (OCR) gagal dimuat. Pastikan ada koneksi internet.')); };
+    document.head.appendChild(s);
+  });
+  return tessP;
+}
+async function ocrImages(imgs, onMsg) {
+  var T = await loadTesseract(), worker;
+  var log = function (m) { if (m && m.status) onMsg((m.status === 'recognizing text' ? 'Membaca teks' : 'Menyiapkan OCR') + '… ' + Math.round((m.progress || 0) * 100) + '%'); };
+  try { worker = await T.createWorker('ind', 1, { logger: log }); }
+  catch (e) { worker = await T.createWorker('eng', 1, { logger: log }); }
+  var out = '';
+  try {
+    for (var i = 0; i < imgs.length; i++) { var r = await worker.recognize(imgs[i]); out += (r.data && r.data.text || '') + '\n'; }
+  } finally { try { await worker.terminate(); } catch (e) {} }
+  return out;
+}
 var JKEYS = ['NODINPPK','UND','PNW','BAPEMB','BAEVAL','BAKLAR','BAHPL','PENETAPAN','NODINPP','SPK','SPMK','SERAH','BAST','BAYAR'];
 var JLBL = { NODINPPK: 'Nota dari PPK kepada Pejabat Pengadaan', UND: 'Undangan Permintaan Penawaran', PNW: 'Penyampaian / Pemasukan Dokumen Penawaran',
   BAPEMB: 'BA Pembukaan Penawaran', BAEVAL: 'BA Evaluasi Penawaran', BAKLAR: 'BA Klarifikasi Teknis & Negosiasi Harga', BAHPL: 'BA Hasil Pengadaan Langsung',
@@ -1012,7 +1036,7 @@ function heuristicJadwal(text, year) {
   JKEYS.forEach(function (k) { var re = new RegExp(pats[k].source, 'ig'); re.lastIndex = pos; var m = re.exec(text); if (m) { found.push({ k: k, i: m.index }); pos = m.index + m[0].length; } });
   return found.map(function (f, j) {
     var seg = text.slice(f.i, j + 1 < found.length ? found[j + 1].i : undefined);
-    var no = /\d{3,4}\.\d\.\d\s*\/\s*[\d\s]*\s*\/\s*[\d.]+\s*\/\s*\d{4}/.exec(seg);
+    var no = /\d{3,4}[.,]\d[.,]\d\s*\/\s*[^\/\n]{0,12}\/\s*[\d.,]+\s*\/\s*\d{4}/.exec(seg);
     return { key: f.k, tanggal: parseTglText(seg, year), nomor: no ? no[0].replace(/\s+/g, ' ').trim() : '' };
   });
 }
@@ -1049,19 +1073,25 @@ function setupPdfCard(host) {
       } else if (r.text && r.text.length > 40) {
         jParsed = { rows: heuristicJadwal(r.text, year) };
       } else {
-        st.textContent = 'File ini berupa gambar/scan dan perlu AI untuk dibaca. Fitur AI hanya ada di versi online (halaman artifact di Claude). Simpan data (.json), muat di versi online, upload PDF di sana, lalu simpan kembali.';
-        return;
+        st.textContent = 'Menyiapkan pembaca teks (OCR)… pertama kali perlu mengunduh ±10 MB.';
+        var txt = await ocrImages(r.imgs, function (m) { st.textContent = m; });
+        jParsed = { rows: heuristicJadwal(txt, year), _ocr: true };
       }
+      jParsed._imgs = r.imgs.map(function (b) { return URL.createObjectURL(b); });
       jParsed.rows = (jParsed.rows || []).filter(function (x) { return JKEYS.indexOf(x.key) >= 0; });
-      if (!jParsed.rows.length) { st.textContent = 'Tidak ada baris jadwal yang dikenali.'; return; }
-      st.textContent = 'Periksa hasil bacaan di bawah (terutama angka tulisan tangan), lalu klik Terapkan.';
+      if (!jParsed.rows.length) {
+        if (!jParsed._ocr) { st.textContent = 'Tidak ada baris jadwal yang dikenali.'; return; }
+        jParsed.rows = JKEYS.map(function (k) { return { key: k, tanggal: '', nomor: '' }; });
+        st.textContent = 'Teks jadwal tidak dikenali dengan baik. Silakan isi tanggal dan nomor di tabel sambil melihat gambar jadwal.';
+      }
+      st.textContent = jParsed._ocr ? 'Hasil OCR: cocokkan setiap tanggal dan nomor dengan gambar jadwal di bawah (angka tulisan tangan sering salah baca), perbaiki bila perlu, lalu klik Terapkan.' : 'Periksa hasil bacaan di bawah (terutama angka tulisan tangan), lalu klik Terapkan.';
       showJ();
     } catch (x) {
       st.textContent = 'Gagal: ' + ((x && (x.message || x.code)) || x);
     }
   };
   function showJ() {
-    var rows = jParsed.rows, h = '<div style="overflow-x:auto;margin-top:10px"><table class="ed"><thead><tr><th></th><th>Dokumen</th><th style="width:160px">Tanggal</th><th style="width:300px">Nomor</th></tr></thead><tbody>';
+    var rows = jParsed.rows, h = (jParsed._imgs || []).map(function (u) { return '<a href="' + u + '" target="_blank"><img src="' + u + '" style="max-width:100%;max-height:520px;border:1px solid var(--line);border-radius:8px;margin-top:10px;display:block"></a>'; }).join('') + '<div style="overflow-x:auto;margin-top:10px"><table class="ed"><thead><tr><th></th><th>Dokumen</th><th style="width:160px">Tanggal</th><th style="width:300px">Nomor</th></tr></thead><tbody>';
     rows.forEach(function (x, i) {
       h += '<tr><td><input type="checkbox" data-j="on" data-n="' + i + '" checked style="width:auto;margin-top:10px"></td><td style="padding-top:11px">' + E(JLBL[x.key]) + '</td>' +
         '<td><input type="date" data-j="tanggal" data-n="' + i + '" value="' + E(x.tanggal || '') + '"></td><td><input data-j="nomor" data-n="' + i + '" value="' + E(x.nomor || '') + '" placeholder="(kosong = tidak diubah)"></td></tr>';
@@ -1094,8 +1124,9 @@ function setupPdfCard(host) {
         if (r.tanggal) d.tgl = r.tanggal;
         if (r.nomor && r.nomor.trim()) {
           var full = r.nomor.trim(), m = /\/\s*(\d+)\s*\//.exec(full);
-          if (d.fmt !== 'manual' && m) { d.no = m[1]; if (PL.nomorSurat(S, r.key).replace(/\s+/g, '') !== full.replace(/\s+/g, '')) { d.fmt = 'manual'; d.no = full; } }
-          else { d.fmt = 'manual'; d.no = full; }
+          if (!m) { /* nomor kosong / tidak terbaca: lewati */ }
+          else if (d.fmt !== 'manual') { d.no = m[1]; if (PL.nomorSurat(S, r.key).replace(/\s+/g, '') !== full.replace(/\s+/g, '')) { d.fmt = 'manual'; d.no = full; } }
+          else { d.no = full; }
         }
         if (r.key === 'PNW' && r.tanggal) S.nomor.PEMASUKAN.tgl = r.tanggal;
         n++;
