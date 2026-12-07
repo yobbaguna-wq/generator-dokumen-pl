@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
-<script>window.APP_VERSION='2026.12.07-0512';</script>
+<script>window.APP_VERSION='2026.12.07-0522';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1258,6 +1258,8 @@ function renderKw() {
   var host = document.getElementById('s_kw'); host.innerHTML = '';
   var kw = S.kw, V = PL.computeVals(S);
   var c = el('<div class="card"><h2>Isi kuitansi <span>dicetak di atas blanko kuitansi, mengikuti posisi format Excel</span></h2><div class="grid">' +
+    '<div class="full" id="kwBppWarn"></div>' +
+    '<label class="f">Nama Bendahara Pengeluaran Pembantu<input id="kwBN"></label><label class="f">NIP Bendahara<input id="kwBI"></label>' +
     '<label class="f full">Telah terima dari<input id="kwDari"></label>' +
     '<label class="f">Uang sejumlah (Rp)<input id="kwNilai" class="num"></label>' +
     '<label class="f" style="justify-content:flex-end"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kwNA" style="width:auto">sama dengan nilai hasil negosiasi</span></label>' +
@@ -1281,6 +1283,12 @@ function renderKw() {
       '<span class="hint">Mengetahui (KPA)</span><span>' + E(S.f.KPA_NAMA) + ' · NIP ' + E(S.f.KPA_NIP) + '</span>' +
       '<span class="hint">Bendahara</span><span>' + E(S.f.BPP_NAMA) + ' · NIP ' + E(S.f.BPP_NIP) + '</span></div>';
   }
+  var bn = c.querySelector('#kwBN'), bi = c.querySelector('#kwBI'), bw = c.querySelector('#kwBppWarn');
+  bn.value = S.f.BPP_NAMA || ''; bi.value = S.f.BPP_NIP || '';
+  function bwarn() { bw.innerHTML = (/^NAMA BENDAHARA/.test(S.f.BPP_NAMA || '') || !S.f.BPP_NAMA || /^0+ 0+ 0 0+$/.test(S.f.BPP_NIP || '')) ? '<div class="warn">Nama dan NIP Bendahara Pengeluaran Pembantu masih contoh. Isi sekali di sini, nanti tersimpan untuk pengadaan berikutnya.</div>' : ''; }
+  bn.oninput = function () { S.f.BPP_NAMA = bn.value; changed(); upd(); bwarn(); };
+  bi.oninput = function () { S.f.BPP_NIP = bi.value; changed(); upd(); bwarn(); };
+  bwarn();
   dari.oninput = function () { kw.dari = dari.value; changed(); upd(); };
   na.onchange = function () { kw.nilaiAuto = na.checked; if (!na.checked) kw.nilai = num(nil.value); changed(); upd(); };
   nil.oninput = function () { kw.nilai = num(nil.value); changed(); upd(); };
@@ -1301,6 +1309,8 @@ var sel = {};
 function checks() {
   var w = [], T = PL.totals(S), f = S.f;
   if (!S.rab.items.some(function (x) { return x.u.trim(); })) w.push('Uraian RAB masih kosong.');
+  if (/^NAMA BENDAHARA/.test(f.BPP_NAMA || '') || !f.BPP_NAMA) w.push('Nama dan NIP Bendahara Pengeluaran Pembantu (untuk kuitansi) belum diisi — tab Kuitansi atau tab Pejabat.');
+  if (/^NAMA KPA/.test(f.KPA_NAMA || '')) w.push('Nama dan NIP KPA/PPK masih contoh — tab Pejabat.');
   if (T.hps.total <= 0) w.push('Nilai HPS masih nol.');
   if (T.pnw.total > T.hps.total) w.push('Harga penawaran melebihi HPS.');
   if (T.nego.total > T.pnwK.total) w.push('Harga negosiasi lebih besar dari penawaran.');
