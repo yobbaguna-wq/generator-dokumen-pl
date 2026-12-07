@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3a3d42"/>
+<path d="M104 72 H254 L306 124 V326 H104 Z" fill="#8d9097"/>
+<path d="M144 104 H298 L350 156 V380 H144 Z" fill="#ffffff"/>
+<path d="M298 104 V156 H350 Z" fill="#d9dadd"/>
+<g stroke="#3a3d42" stroke-width="16" stroke-linecap="round"><path d="M180 186 H270"/><path d="M180 226 H314"/></g>
+<text x="300" y="448" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="200" letter-spacing="-6" fill="#f28a1e" stroke="#3a3d42" stroke-width="18" stroke-linejoin="round" paint-order="stroke">LS</text>
+</svg>
