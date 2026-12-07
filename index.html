@@ -177,7 +177,13 @@ function splitLine(s, max) {
 /* ---------------- RAB perhitungan ---------------- */
 function num(v) { if (typeof v === 'number') return v; var s = String(v || '').replace(/[^\d,-]/g, '').replace(',', '.'); return parseFloat(s) || 0; }
 
+function footRows(t) {
+  return t.dpl != null ? [['DPP', 'jml'], ['DPP Nilai Lain (11/12)', 'dpl'], ['PPN 12%', 'ppn'], ['TOTAL', 'total']]
+    : [['Jumlah', 'jml'], ['PPN 11%', 'ppn'], ['TOTAL', 'total']];
+}
 function hitungPPN(sub, mode) {
+  if (mode === 'dpl_termasuk') { var a = Math.round(sub / 1.11), dl = Math.round(a * 11 / 12); return { jml: a, dpl: dl, ppn: sub - a, total: sub }; }
+  if (mode === 'dpl_tambah') { var dl2 = Math.round(sub * 11 / 12), p2 = Math.round(dl2 * 0.12); return { jml: sub, dpl: dl2, ppn: p2, total: sub + p2 }; }
   if (mode === 'termasuk') { var j = Math.round(sub / 1.11); return { jml: j, ppn: sub - j, total: sub }; }
   if (mode === 'tambah') { var p = Math.round(sub * 0.11); return { jml: sub, ppn: p, total: sub + p }; }
   return { jml: sub, ppn: null, total: sub };
@@ -374,7 +380,7 @@ function buildRab(cfg, S, T) {
   // footer
   if (priced) {
     var tot = kind === 'nego' ? [T.pnwK, T.nego] : [T[src === 'hps' ? 'hps' : src === 'pnw' ? 'pnw' : 'nego']];
-    [['Jumlah', 'jml'], ['PPN 11%', 'ppn'], ['TOTAL', 'total']].forEach(function (L) {
+    footRows(tot[0]).forEach(function (L) {
       var bold = L[1] === 'total', c, v0 = tot[0][L[1]];
       if (kind === 'nego') {
         c = [C(0, 1, P('', {})), C(1, 3, P(L[0], { b: bold, jc: 'right' })),
@@ -483,7 +489,7 @@ function zip(files) {
 }
 
 G.PL = { computeVals: computeVals, buildDocx: buildDocx, zip: zip, totals: totals, fmt: fmt, num: num, terbilang: terbilang,
-  rupiahTb: rupiahTb, nomorSurat: nomorSurat, FMT_DEFAULT: FMT_DEFAULT, FMT_GROUP: FMT_GROUP, tglPanjang: tglPanjang, hariNama: hariNama, pengantar: pengantar, hitungPPN: hitungPPN, utf8: utf8, DOCDATES: DOCDATES };
+  rupiahTb: rupiahTb, footRows: footRows, nomorSurat: nomorSurat, FMT_DEFAULT: FMT_DEFAULT, FMT_GROUP: FMT_GROUP, tglPanjang: tglPanjang, hariNama: hariNama, pengantar: pengantar, hitungPPN: hitungPPN, utf8: utf8, DOCDATES: DOCDATES };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* Data contoh (nama, NIP, penyedia fiktif) */
@@ -528,7 +534,7 @@ G.PL_DEFAULT = function () {
       BAYAR: { no: '26371', tgl: '2026-11-01' }
     },
     fmtNo: { upt: '000.3.2 / [NOMOR] / 118.7.101 / [TAHUN]', pp: '000.3.2/[NOMOR]/118.1.71/[TAHUN]', vnd: 'CJA/[NOMOR]/U/[BULAN]/[TAHUN]' },
-    ppnHps: 'termasuk', ppnKontrak: 'tidak',
+    ppnHps: 'dpl_termasuk', ppnKontrak: 'tidak',
     rab: {
       mode: 'paket', pkgQty: 1, pkgSat: 'Paket', pkg_hps: 150000000, pkg_pnw: 150000000, pkg_nego: 149994300,
       pengantarCustom: false, pengantar: '', hideIntro: false,
@@ -742,8 +748,8 @@ function renderRab() {
       '<label class="f">Harga hasil negosiasi<input data-r="pkg_nego" data-money value="' + fmt(r.pkg_nego) + '"></label>';
   }
   g.insertAdjacentHTML('beforeend',
-    '<label class="f">PPN pada HPS &amp; rincian penawaran<select data-s="ppnHps"><option value="termasuk">Harga sudah termasuk PPN 11%</option><option value="tambah">Ditambah PPN 11%</option><option value="tidak">Tanpa PPN (ditulis “-”)</option></select></label>' +
-    '<label class="f">PPN pada negosiasi, SPK, BAST<select data-s="ppnKontrak"><option value="termasuk">Harga sudah termasuk PPN 11%</option><option value="tambah">Ditambah PPN 11%</option><option value="tidak">Tanpa PPN (ditulis “-”)</option></select></label>');
+    '<label class="f">PPN pada HPS &amp; rincian penawaran<select data-s="ppnHps"><option value="dpl_termasuk">Sudah termasuk PPN · DPP, DPP Nilai Lain 11/12, PPN 12%</option><option value="dpl_tambah">Ditambah PPN · DPP, DPP Nilai Lain 11/12, PPN 12%</option><option value="termasuk">Sudah termasuk PPN · tulis PPN 11%</option><option value="tambah">Ditambah PPN · tulis PPN 11%</option><option value="tidak">Tanpa PPN (ditulis “-”)</option></select></label>' +
+    '<label class="f">PPN pada negosiasi, SPK, BAST<select data-s="ppnKontrak"><option value="dpl_termasuk">Sudah termasuk PPN · DPP, DPP Nilai Lain 11/12, PPN 12%</option><option value="dpl_tambah">Ditambah PPN · DPP, DPP Nilai Lain 11/12, PPN 12%</option><option value="termasuk">Sudah termasuk PPN · tulis PPN 11%</option><option value="tambah">Ditambah PPN · tulis PPN 11%</option><option value="tidak">Tanpa PPN (ditulis “-”)</option></select></label>');
   host.appendChild(c2);
   c2.querySelectorAll('[data-s]').forEach(function (s) { s.value = S[s.dataset.s]; s.onchange = function () { S[s.dataset.s] = s.value; changed(); }; });
   c2.querySelectorAll('[data-r]').forEach(function (i) {
@@ -853,9 +859,8 @@ function renderPreview() {
   h += '</tbody>';
   if (priced) {
     var t = T[pvTab];
-    h += '<tfoot><tr style="font-weight:400"><td></td><td></td><td></td><td></td><td>Jumlah</td><td class="r">Rp ' + fmt(t.jml) + '</td></tr>' +
-      '<tr style="font-weight:400"><td></td><td></td><td></td><td></td><td>PPN 11%</td><td class="r">' + (t.ppn == null ? '-' : 'Rp ' + fmt(t.ppn)) + '</td></tr>' +
-      '<tr><td></td><td></td><td></td><td></td><td>TOTAL</td><td class="r">Rp ' + fmt(t.total) + '</td></tr></tfoot>';
+    h += '<tfoot>' + PL.footRows(t).map(function (L) { var v = t[L[1]], tot = L[1] === 'total';
+      return '<tr' + (tot ? '' : ' style="font-weight:400"') + '><td></td><td></td><td></td><td></td><td>' + L[0] + '</td><td class="r">' + (v == null ? '-' : 'Rp ' + fmt(v)) + '</td></tr>'; }).join('') + '</tfoot>';
   }
   h += '</table>';
   if (priced) h += '<p class="hint">Terbilang: ' + PL.rupiahTb(T[pvTab].total) + '</p>';

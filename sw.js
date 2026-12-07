@@ -1,5 +1,5 @@
 // Service worker: membuat Generator Dokumen PL tetap terbuka tanpa internet.
-const VERSI = 'dokumen-pl-v3';
+const VERSI = 'dokumen-pl-v4';
 const INTI = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
