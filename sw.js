@@ -1,5 +1,5 @@
 // Service worker: membuat Generator Dokumen PL tetap terbuka tanpa internet.
-const VERSI = 'dokumen-pl-v4';
+const VERSI = 'dokumen-pl-v5';
 const INTI = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
@@ -19,10 +19,12 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   // Halaman: ambil versi terbaru bila online, pakai cache bila offline.
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r.url, {cache: 'no-store'}).then(res => { const c = res.clone(); caches.open(VERSI).then(x => x.put('./index.html', c)); return res; })
+    e.respondWith(fetch(r.url.split('#')[0].split('?')[0] + '?_=' + Date.now(), {cache: 'no-store'}).then(res => { const c = res.clone(); caches.open(VERSI).then(x => x.put('./index.html', c)); return res; })
       .catch(() => caches.match('./index.html')));
     return;
   }
+  // Penanda versi: selalu dari jaringan.
+  if (r.url.indexOf('version.json') >= 0) return;
   // File lain (ikon, font, pembaca PDF): cache dulu, lalu jaringan.
   e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => {
     if (res.ok || res.type === 'opaque') { const c = res.clone(); caches.open(VERSI).then(x => x.put(r, c)); }

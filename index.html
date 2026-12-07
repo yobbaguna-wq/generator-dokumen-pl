@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
+<script>window.APP_VERSION='2026.12.07-0418';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -115,7 +116,8 @@ footer{max-width:1180px;margin:0 auto;padding:6px 18px 30px;color:var(--mut);fon
 </header>
 <main id="main"></main>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2421;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:50"></div>
-<footer><span>Data tersimpan otomatis di browser ini. Gunakan "Simpan data" untuk cadangan.</span><span>Design by: yb_wiguna</span></footer>
+<footer><span>Data tersimpan otomatis di browser ini. Gunakan "Simpan data" untuk cadangan.</span><span><span id="verLbl"></span>Design by: yb_wiguna</span></footer>
+<div id="updBar" style="display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:#2e3034;color:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;align-items:center;gap:12px">Versi baru aplikasi tersedia. <button class="btn sm p" id="updBtn">Perbarui sekarang</button></div>
 
 <dialog id="dlgPaste">
   <h2 style="margin:0 0 6px;font-size:15px">Tempel uraian RAB</h2>
@@ -1313,6 +1315,30 @@ document.body.appendChild(dl);
 var t0; try { t0 = sessionStorage.getItem(KEY + '-tab'); } catch (e) {}
 show(t0 || 'pek');
 
+/* ---------- cek versi terbaru (versi GitHub) ---------- */
+if (window.APP_VERSION) {
+  document.getElementById('verLbl').textContent = 'Versi ' + window.APP_VERSION + ' · ';
+  var updShown = false;
+  function cekVersi() {
+    if (updShown || !navigator.onLine) return;
+    fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && j.v && j.v !== window.APP_VERSION) {
+        updShown = true;
+        var bar = document.getElementById('updBar'); bar.style.display = 'flex';
+        try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function (g) { g && g.update(); }); } catch (e) {}
+      }
+    }).catch(function () {});
+  }
+  document.getElementById('updBtn').onclick = function () {
+    save();
+    var go = function () { location.replace(location.pathname + '?v=' + Date.now()); };
+    try { caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go); } catch (e) { go(); }
+  };
+  setTimeout(cekVersi, 1500);
+  setInterval(cekVersi, 3 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) cekVersi(); });
+  window.addEventListener('online', cekVersi);
+}
 var deferredInstall = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; document.getElementById('btnInstall').style.display = ''; });
 document.getElementById('btnInstall').onclick = function () { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall.userChoice.then(function () { deferredInstall = null; document.getElementById('btnInstall').style.display = 'none'; }); };
