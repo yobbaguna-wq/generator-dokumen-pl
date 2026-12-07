@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
-<script>window.APP_VERSION='2026.12.07-0428';</script>
+<script>window.APP_VERSION='2026.12.07-0436';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -676,7 +676,7 @@ function setupKop() {
 
 /* ---------- isi otomatis / AI untuk KAK ---------- */
 var aiCap = null, aiRun = null;
-try { if (window.claude && window.claude.use) window.claude.use('sample').then(function (s) { aiCap = s; document.querySelectorAll('.aiBtn').forEach(function (b) { b.style.display = s ? '' : 'none'; }); }).catch(function () {}); } catch (e) {}
+try { if (window.claude && window.claude.use) window.claude.use('sample').then(function (s) { aiCap = s; document.querySelectorAll('.aiBtn').forEach(function (b) { b.style.display = s ? '' : 'none'; }); if (s) document.querySelectorAll('.cpBtn').forEach(function (b) { b.style.display = 'none'; }); }).catch(function () {}); } catch (e) {}
 function lc1(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : ''; }
 function konteks() {
   var f = S.f, its = S.rab.items.filter(function (x) { return x.u.trim(); }).map(function (x, i) { return (i + 1) + '. ' + x.u; });
@@ -701,8 +701,17 @@ function setupAutoKak() {
     var ta = document.querySelector('#s_pek textarea[data-k=' + k + ']'); if (!ta) return;
     var lab = ta.closest('label');
     var bar = el('<div class="row full" style="margin-top:-4px"><button class="btn sm p aiBtn"' + (aiCap ? '' : ' style="display:none"') + '>✨ Buat dengan AI</button>' +
+      '<button class="btn sm cpBtn"' + (aiCap ? ' style="display:none"' : '') + '>Salin perintah AI</button>' +
       '<button class="btn sm tplBtn">Isi otomatis (template)</button><button class="btn sm undoBtn" style="display:none">Batalkan perubahan</button><span class="hint st"></span></div>');
     lab.after(bar);
+    var cp = bar.querySelector('.cpBtn');
+    cp.onclick = function () {
+      if (!S.f.KEG || !S.f.PENGADAAN) { bar.querySelector('.st').textContent = 'Isi dulu nama pengadaan dan nama kegiatan.'; return; }
+      var txt = promptKak(k);
+      var done = function () { bar.querySelector('.st').textContent = 'Perintah tersalin. Tempel (Ctrl+V) di Claude / ChatGPT / Gemini, lalu salin jawabannya ke kotak di atas.'; };
+      var fallback = function () { var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { bar.querySelector('.st').textContent = 'Gagal menyalin.'; } t.remove(); };
+      try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+    };
     var ai = bar.querySelector('.aiBtn'), tp = bar.querySelector('.tplBtn'), un = bar.querySelector('.undoBtn'), st = bar.querySelector('.st'), prev = null;
     function set(v) { ta.value = v; S.f[k] = v; changed(); }
     function keep() { prev = ta.value; un.style.display = ''; }
