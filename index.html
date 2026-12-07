@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
-<script>window.APP_VERSION='2026.12.07-0436';</script>
+<script>window.APP_VERSION='2026.12.07-0447';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});</script>
+<script>try{document.documentElement.setAttribute('data-tema',localStorage.getItem('pl-tema')||'nyaman')}catch(e){document.documentElement.setAttribute('data-tema','nyaman')}</script>
 <style>
-:root{--bg:#ececea;--card:#fff;--ink:#26282b;--mut:#6b6e73;--line:#dcdcd9;--acc:#e8730c;--acc2:#fdecdc;--dark:#2e3034;--dark2:#3a3d42;--warn:#b4541b;--warnbg:#fbefe6;--r:10px}
+:root{--bg:#ececea;--card:#fff;--field:#fff;--ink:#26282b;--mut:#6b6e73;--line:#dcdcd9;--line2:#eef0ec;--hov:#bfc6c0;--th:#f6f6f3;--tb:#333;--tbi:#d4d4d4;--acc:#e8730c;--acc2:#fdecdc;--accT:#b85a06;--dark:#2e3034;--dark2:#3a3d42;--warn:#b4541b;--warnbg:#fbefe6;--okbg:#fdecdc;--r:10px;--fs:14px}
+html[data-tema=nyaman]{--bg:#ebe5d9;--card:#f8f4ec;--field:#fdfaf4;--ink:#33302b;--mut:#706a60;--line:#ddd4c4;--line2:#e8e0d2;--hov:#c9bda8;--th:#efe7d8;--tb:#4a4540;--tbi:#d8cfbf;--acc:#d9731a;--acc2:#f6e3cd;--accT:#a85810;--okbg:#f6e3cd;--fs:15px}
+html[data-tema=gelap]{--bg:#1c1e21;--card:#26292d;--field:#2f3237;--ink:#e3e3e1;--mut:#a3a6ab;--line:#3c4046;--line2:#33363b;--hov:#575c63;--th:#30343a;--tb:#8a8e95;--tbi:#474b52;--acc:#e0802c;--acc2:#4a3524;--accT:#f0a560;--warn:#f0a06a;--warnbg:#3d2a1e;--okbg:#3a2c20;--dark:#151719;--dark2:#25282c;--fs:15px}
+html[data-tema=gelap] .kop{background:#fff}
 *{box-sizing:border-box}
 :root,:root[data-theme]{color-scheme:light}
+html[data-tema=gelap]{color-scheme:dark}
 button{color:var(--ink)}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+body{margin:0;font:var(--fs)/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff;border-bottom:3px solid var(--acc)}
 header h1{color:#fff}
 .hwrap{max-width:1180px;margin:0 auto;padding:10px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -39,22 +44,22 @@ main{max-width:1180px;margin:0 auto;padding:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px}
 .grid .w2{grid-column:span 2}.grid .full{grid-column:1/-1}
 label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
-input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#fff;width:100%}
+input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--field);width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
 textarea{resize:vertical;min-height:38px}
 table.ed td textarea{min-width:260px}
-.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:#bfc6c0}
+.btn{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--hov)}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.sm{padding:4px 8px;font-size:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hint{font-size:12px;color:var(--mut)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:#fff;color:var(--ink);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button{border:0;background:var(--field);color:var(--ink);padding:8px 14px;font:inherit;cursor:pointer}
 .seg button.on{background:var(--acc);color:#fff}
 table.ed{width:100%;border-collapse:collapse}
 table.ed th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:left;padding:6px 5px;border-bottom:1px solid var(--line);font-weight:600}
-table.ed td{padding:4px 5px;border-bottom:1px solid #eef0ec;vertical-align:top}
+table.ed td{padding:4px 5px;border-bottom:1px solid var(--line2);vertical-align:top}
 table.ed td.n{width:30px;text-align:center;padding-top:11px;color:var(--mut)}
 table.ed input.num{text-align:right;font-variant-numeric:tabular-nums}
 table.ed td.tot{text-align:right;padding-top:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -63,28 +68,28 @@ table.ed .act button{border:0;background:none;cursor:pointer;color:var(--mut);pa
 table.ed .act button:hover{color:var(--ink)}
 .pv{overflow-x:auto}
 table.pt{border-collapse:collapse;width:100%;font-size:12.5px;font-family:Arial,sans-serif}
-table.pt th,table.pt td{border:1px solid #333;padding:3px 6px;vertical-align:top}
-table.pt th{text-align:center;background:#f6f6f3}
+table.pt th,table.pt td{border:1px solid var(--tb);padding:3px 6px;vertical-align:top}
+table.pt th{text-align:center;background:var(--th)}
 table.pt td.c{text-align:center}table.pt td.r{text-align:right;white-space:nowrap}
-table.pt tbody td{border-top:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4}table.pt tbody tr:last-child td{border-bottom:1px solid #333}table.pt tfoot td{border-top-color:#d4d4d4}
+table.pt tbody td{border-top:1px solid var(--tbi);border-bottom:1px solid var(--tbi)}table.pt tbody tr:last-child td{border-bottom:1px solid var(--tb)}table.pt tfoot td{border-top-color:var(--tbi)}
 table.pt tfoot tr:last-child td{font-weight:700}
 .tabs2{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin:6px 0;font-size:13px}
-.ok{background:var(--acc2);color:var(--acc);border-radius:8px;padding:8px 12px;margin:6px 0;font-size:13px}
+.ok{background:var(--okbg);color:var(--accT);border-radius:8px;padding:8px 12px;margin:6px 0;font-size:13px}
 .doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px}
-.doc{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+.doc{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card)}
 .doc span{flex:1}
-.day{font-size:12px;color:var(--acc);min-width:52px}
-dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:760px;width:95%}
+.day{font-size:12px;color:var(--accT);min-width:52px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:760px;width:95%}
 dialog::backdrop{background:rgba(20,30,25,.35)}
 .kop{max-height:60px;border:1px dashed var(--line);border-radius:6px;padding:3px;background:#fff}
 
 .dt{position:relative;display:flex;gap:4px}
 .dt input{flex:1;min-width:0}
-.dt .calb{flex:none;width:36px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;color:var(--acc)}
+.dt .calb{flex:none;width:36px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:7px;background:var(--field);cursor:pointer;color:var(--acc)}
 .dt .calb:hover{background:var(--acc2)}
 .dt input.bad{border-color:#c0392b;background:#fdf0ee}
-.cal{position:absolute;z-index:40;top:100%;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px;width:252px}
+.cal{position:absolute;z-index:40;top:100%;right:0;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px;width:252px}
 .cal .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:600;font-size:13px}
 .cal .ch button{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:6px;color:var(--ink)}
 .cal .ch button:hover{background:var(--bg)}
@@ -95,7 +100,12 @@ dialog::backdrop{background:rgba(20,30,25,.35)}
 .cal .cg button.sel{background:var(--acc);color:#fff}
 .cal .cg button.td{outline:1px solid var(--acc)}
 .cal .cf{display:flex;justify-content:space-between;margin-top:6px}
-.nores{font-size:12px;color:var(--acc);padding-top:11px;white-space:nowrap}
+.nores{font-size:12px;color:var(--accT);padding-top:11px;white-space:nowrap}
+
+.tema{display:inline-flex;border:1px solid #4a4d53;border-radius:8px;overflow:hidden;font-size:12px}
+.tema button{border:0;background:var(--dark2);color:#c3c6cb;padding:5px 10px;cursor:pointer;font:inherit}
+.tema button.on{background:var(--acc);color:#fff}
+.tema button:hover:not(.on){color:#fff}
 footer{max-width:1180px;margin:0 auto;padding:6px 18px 30px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media(max-width:640px){.grid .w2{grid-column:auto}}
 </style>
@@ -105,6 +115,7 @@ footer{max-width:1180px;margin:0 auto;padding:6px 18px 30px;color:var(--mut);fon
   <div class="hwrap">
     <!--LOGO--><svg width="34" height="34" viewBox="0 0 512 512" style="flex:none"><rect width="512" height="512" rx="112" fill="#3a3d42"/><path d="M104 72 H254 L306 124 V326 H104 Z" fill="#8d9097"/><path d="M144 104 H298 L350 156 V380 H144 Z" fill="#fff"/><path d="M298 104 V156 H350 Z" fill="#d9dadd"/><g stroke="#3a3d42" stroke-width="16" stroke-linecap="round"><path d="M180 186 H270"/><path d="M180 226 H314"/></g><text x="300" y="448" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="200" letter-spacing="-6" fill="#f28a1e" stroke="#3a3d42" stroke-width="18" stroke-linejoin="round" paint-order="stroke">LS</text></svg>
     <h1>Generator Dokumen Pengadaan Langsung<small>17 dokumen · dari KAK sampai BA Pembayaran</small></h1>
+    <div class="tema" id="tema" title="Pilihan tampilan"><button data-t="terang">Terang</button><button data-t="nyaman">Nyaman</button><button data-t="gelap">Gelap</button></div>
     <button class="btn sm p" id="btnInstall" style="display:none">Instal aplikasi</button>
     <div class="chips">
       <span class="chip">HPS <b id="cHps">0</b></span>
@@ -1379,6 +1390,17 @@ if (window.APP_VERSION) {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) cekVersi(); });
   window.addEventListener('online', cekVersi);
 }
+(function () {
+  var box = document.getElementById('tema');
+  function setT(t) {
+    document.documentElement.setAttribute('data-tema', t);
+    try { localStorage.setItem('pl-tema', t); } catch (e) {}
+    box.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'gelap' ? '#151719' : '#2e3034';
+  }
+  box.querySelectorAll('button').forEach(function (b) { b.onclick = function () { setT(b.dataset.t); }; });
+  setT(document.documentElement.getAttribute('data-tema') || 'nyaman');
+})();
 var deferredInstall = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; document.getElementById('btnInstall').style.display = ''; });
 document.getElementById('btnInstall').onclick = function () { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall.userChoice.then(function () { deferredInstall = null; document.getElementById('btnInstall').style.display = 'none'; }); };
