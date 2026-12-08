@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
-<script>window.APP_VERSION='2026.12.07-0522';</script>
+<script>window.APP_VERSION='2026.12.08-0504';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -114,7 +114,7 @@ footer{max-width:1180px;margin:0 auto;padding:6px 18px 30px;color:var(--mut);fon
 <header>
   <div class="hwrap">
     <!--LOGO--><svg width="34" height="34" viewBox="0 0 512 512" style="flex:none"><rect width="512" height="512" rx="112" fill="#3a3d42"/><path d="M104 72 H254 L306 124 V326 H104 Z" fill="#8d9097"/><path d="M144 104 H298 L350 156 V380 H144 Z" fill="#fff"/><path d="M298 104 V156 H350 Z" fill="#d9dadd"/><g stroke="#3a3d42" stroke-width="16" stroke-linecap="round"><path d="M180 186 H270"/><path d="M180 226 H314"/></g><text x="300" y="448" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="200" letter-spacing="-6" fill="#f28a1e" stroke="#3a3d42" stroke-width="18" stroke-linejoin="round" paint-order="stroke">LS</text></svg>
-    <h1>Generator Dokumen Pengadaan Langsung<small>18 dokumen · dari KAK sampai Kuitansi</small></h1>
+    <h1>Generator Dokumen Pengadaan Langsung<small><span id="hdrK">18 dokumen · dari KAK sampai Kuitansi</span></small></h1>
     <div class="tema" id="tema" title="Pilihan tampilan"><button data-t="terang">Terang</button><button data-t="nyaman">Nyaman</button><button data-t="gelap">Gelap</button></div>
     <button class="btn sm p" id="btnInstall" style="display:none">Instal aplikasi</button>
     <div class="chips">
@@ -127,7 +127,7 @@ footer{max-width:1180px;margin:0 auto;padding:6px 18px 30px;color:var(--mut);fon
 </header>
 <main id="main"></main>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2421;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:50"></div>
-<footer><span>Data tersimpan otomatis di browser ini. Gunakan "Simpan data" untuk cadangan.</span><span><span id="verLbl"></span>Design by: yb_wiguna</span></footer>
+<footer><span>Semua kontrak tersimpan otomatis di perangkat ini. Buat cadangan rutin di tab Daftar Kontrak.</span><span><span id="verLbl"></span>Design by: yb_wiguna</span></footer>
 <div id="updBar" style="display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:#2e3034;color:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;align-items:center;gap:12px">Versi baru aplikasi tersedia. <button class="btn sm p" id="updBtn">Perbarui sekarang</button></div>
 
 <dialog id="dlgPaste">
@@ -598,14 +598,52 @@ var TPL = JSON.parse(document.getElementById('TPL').textContent);
 var KEY = 'pl-generator-v1';
 var S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || PL_DEFAULT(); } catch (e) { S = PL_DEFAULT(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function uid() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+var lastSaved = '';
+function save() {
+  var body = JSON.stringify(Object.assign({}, S, { updated: 0 }));
+  if (body === lastSaved) return;
+  var first = !lastSaved; lastSaved = body;
+  if (!first || !S.updated) S.updated = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  arsipPut(JSON.parse(JSON.stringify(S)));
+}
+/* ---------- arsip kontrak (IndexedDB, cadangan localStorage) ---------- */
+var LSA = 'pl-arsip-ls';
+var dbP = null;
+function idb() {
+  if (dbP) return dbP;
+  dbP = new Promise(function (res, rej) {
+    try {
+      var r = indexedDB.open('pl-arsip', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('kontrak', { keyPath: 'id' }); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    } catch (e) { rej(e); }
+  });
+  return dbP;
+}
+function lsArsip() { try { return JSON.parse(localStorage.getItem(LSA)) || {}; } catch (e) { return {}; } }
+function lsArsipSet(o) { try { localStorage.setItem(LSA, JSON.stringify(o)); return true; } catch (e) { return false; } }
+function tx(mode, fn) { return idb().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('kontrak', mode), st = t.objectStore('kontrak'), out = fn(st); t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; t.onerror = function () { rej(t.error); }; }); }); }
+function arsipPut(rec) {
+  if (!rec || !rec.id) return Promise.resolve();
+  return tx('readwrite', function (st) { return st.put(rec); }).catch(function () { var o = lsArsip(); o[rec.id] = rec; if (!lsArsipSet(o)) toast('Penyimpanan arsip penuh. Buat cadangan lalu hapus kontrak lama.'); });
+}
+function arsipAll() {
+  return tx('readonly', function (st) { return st.getAll(); }).then(function (r) { return r || []; })
+    .catch(function () { var o = lsArsip(); return Object.keys(o).map(function (k) { return o[k]; }); });
+}
+function arsipDel(id) {
+  return tx('readwrite', function (st) { return st.delete(id); }).catch(function () { var o = lsArsip(); delete o[id]; lsArsipSet(o); });
+}
 
 var DOCNAMES = {1:'1. KAK (Kerangka Acuan Kerja)',2:'2. Nodin Rencana Pengadaan, HPS dan Spesifikasi',3:'3. Lembar Data Pengadaan (LDP)',4:'4. Pakta Integritas',
 5:'5. Undangan Permintaan Penawaran',6:'6. Surat Penyampaian Dokumen Penawaran',7:'7. BA Pembukaan Penawaran',8:'8. BA Evaluasi Penawaran',
 9:'9. BA Klarifikasi dan Negosiasi',10:'10. BA Hasil Pengadaan Langsung',11:'11. Penetapan Pengadaan Langsung',12:'12. Nodin Penyampaian BA Proses PL',
 13:'13. Surat Perintah Kerja (SPK)',14:'14. Surat Perintah Mulai Kerja (SPMK)',15:'15. Penyerahan Pekerjaan',16:'16. BA Serah Terima Hasil Pekerjaan',17:'17. BA Pembayaran',18:'18. Kuitansi'};
 
-var SECS = [['pek','Pekerjaan'],['ang','Anggaran'],['pej','Pejabat'],['pny','Penyedia'],['rab','RAB'],['jdw','Jadwal & Nomor'],['kw','Kuitansi'],['dl','Unduh']];
+var SECS = [['arsip','Daftar Kontrak'],['pek','Pekerjaan'],['ang','Anggaran'],['pej','Pejabat'],['pny','Penyedia'],['rab','RAB'],['jdw','Jadwal & Nomor'],['kw','Kuitansi'],['dl','Unduh']];
 var FIELDS = {
   pek: [['Identitas pekerjaan', [
     ['PENGADAAN','Nama pengadaan','text','w2','Contoh: Pengadaan Jasa Penyelenggaraan Acara'],
@@ -654,6 +692,7 @@ function show(id) {
   [].forEach.call(main.children, function (s) { s.classList.toggle('on', s.id === 's_' + id); });
   if (id === 'dl') renderDl();
   if (id === 'kw') renderKw();
+  if (id === 'arsip') renderArsip();
   try { sessionStorage.setItem(KEY + '-tab', id); } catch (e) {}
   window.scrollTo(0, 0);
 }
@@ -1349,27 +1388,116 @@ function renderDl() {
   c.querySelector('#selAll').onclick = function () { TPL.docs.forEach(function (d) { sel[d.n] = true; }); renderDl(); };
   c.querySelector('#selNone').onclick = function () { TPL.docs.forEach(function (d) { sel[d.n] = false; }); renderDl(); };
   host.appendChild(c);
-  var c2 = el('<div class="card"><h2>Data</h2><div class="row"><button class="btn" id="bSave">Simpan data (.json)</button>' +
-    '<label class="btn" style="cursor:pointer">Muat data (.json)<input type="file" accept=".json" id="bLoad" style="display:none"></label>' +
-    '<button class="btn" id="bNew">Mulai pengadaan baru</button><button class="btn" id="bDemo">Isi data contoh</button></div>' +
-    '<p class="hint">“Mulai pengadaan baru” mengosongkan data pekerjaan, penyedia, RAB, nomor dan tanggal, tetapi tetap menyimpan data pejabat dan anggaran.</p></div>');
-  c2.querySelector('#bSave').onclick = function () { download('data-pl-' + (S.f.KEG || 'pengadaan').slice(0, 40).replace(/[^\w-]+/g, '_') + '.json', PL.utf8(JSON.stringify(S, null, 1))); };
-  c2.querySelector('#bLoad').onchange = function (e) {
-    var file = e.target.files[0]; if (!file) return;
-    file.text().then(function (t) { try { S = JSON.parse(t); fix(); changed(); renderAll(); show('dl'); } catch (x) { toast('File tidak valid'); } });
-  };
-  c2.querySelector('#bNew').onclick = function () {
-    if (!ask('Kosongkan data pekerjaan, penyedia, RAB, nomor dan tanggal?')) return;
-    var keep = ['KPA_NAMA','KPA_PANGKAT','KPA_NIP','UPT','UPTS','UPT_ALAMAT','PP_NAMA','PP_NIP','TA','SUMBER','DPPA_NO','DPPA_TGL_ISO'];
-    var d = PL_DEFAULT();
-    Object.keys(d.f).forEach(function (k) { if (keep.indexOf(k) < 0) d.f[k] = (typeof d.f[k] === 'number' ? d.f[k] : ''); else d.f[k] = S.f[k]; });
-    d.f.DIR_JABATAN = 'Direktur'; d.f.KEG_KODE = S.f.KEG_KODE; d.f.KEG_NAMA = S.f.KEG_NAMA; d.f.SUB_KODE = S.f.SUB_KODE; d.f.SUB_NAMA = S.f.SUB_NAMA; d.f.KODE_REK = S.f.KODE_REK;
-    Object.keys(d.nomor).forEach(function (k) { var o = d.nomor[k]; o.no = ''; o.tgl = ''; }); d.fmtNo = S.fmtNo; d.f.BPP_NAMA = S.f.BPP_NAMA; d.f.BPP_NIP = S.f.BPP_NIP;
-    d.rab = { mode: 'paket', pkgQty: 1, pkgSat: 'Paket', pkg_hps: 0, pkg_pnw: 0, pkg_nego: 0, pengantarCustom: false, pengantar: '', hideIntro: false, items: [blankItem()] };
-    S = d; changed(); renderAll(); show('pek');
-  };
-  c2.querySelector('#bDemo').onclick = function () { if (ask('Ganti semua isian dengan data contoh?')) { S = PL_DEFAULT(); changed(); renderAll(); show('dl'); } };
+  var c2 = el('<div class="card"><h2>Kontrak ini</h2><div class="row"><button class="btn" id="bSave">Simpan kontrak ini (.json)</button>' +
+    '<button class="btn" id="bArsip">Lihat Daftar Kontrak</button><button class="btn" id="bNew">+ Kontrak baru</button></div>' +
+    '<p class="hint">Setiap kontrak tersimpan otomatis di Daftar Kontrak. Kontrak baru tidak menghapus kontrak lama.</p></div>');
+  c2.querySelector('#bSave').onclick = function () { download('kontrak-' + (S.f.KEG || 'pengadaan').slice(0, 40).replace(/[^\w-]+/g, '_') + '.json', PL.utf8(JSON.stringify(S, null, 1))); };
+  c2.querySelector('#bArsip').onclick = function () { show('arsip'); };
+  c2.querySelector('#bNew').onclick = function () { kontrakBaru(); };
   host.appendChild(c2);
+}
+function bukaKontrak(data) {
+  save();
+  S = data; lastSaved = ''; fix(); save(); renderAll(); changed(); show('pek');
+  toast('Membuka kontrak: ' + (S.f.KEG || 'tanpa nama'));
+}
+function kontrakBaru(src) {
+  save();
+  var keep = ['KPA_NAMA','KPA_PANGKAT','KPA_NIP','UPT','UPTS','UPT_ALAMAT','PP_NAMA','PP_NIP','TA','SUMBER','DPPA_NO','DPPA_TGL_ISO','KEG_KODE','KEG_NAMA','SUB_KODE','SUB_NAMA','KODE_REK','BPP_NAMA','BPP_NIP'];
+  var d = PL_DEFAULT();
+  Object.keys(d.f).forEach(function (k) { d.f[k] = keep.indexOf(k) >= 0 ? S.f[k] : (typeof d.f[k] === 'number' ? d.f[k] : ''); });
+  d.f.DIR_JABATAN = 'Direktur'; d.f.DURASI_HARI = 1; d.f.MASA_BERLAKU_HARI = S.f.MASA_BERLAKU_HARI || 9; d.f.JW_PNW_HARI = S.f.JW_PNW_HARI || 3;
+  Object.keys(d.nomor).forEach(function (k) { var o = d.nomor[k]; o.no = ''; o.tgl = ''; o.fmt = (S.nomor[k] && S.nomor[k].fmt) || o.fmt; });
+  d.fmtNo = S.fmtNo; d.ppnHps = S.ppnHps; d.ppnKontrak = S.ppnKontrak; d.kw = Object.assign({}, S.kw, { nilaiAuto: true, untukAuto: true, untuk: '', nilai: 0 });
+  d.rab = { mode: 'paket', pkgQty: 1, pkgSat: 'Paket', pkg_hps: 0, pkg_pnw: 0, pkg_nego: 0, pengantarCustom: false, pengantar: '', hideIntro: false, items: [blankItem()] };
+  d.id = uid(); d.created = Date.now(); delete d.updated;
+  S = d; lastSaved = ''; fix(); save(); renderAll(); changed(); show('pek');
+  toast('Kontrak baru dibuat. Kontrak sebelumnya tetap ada di Daftar Kontrak.');
+}
+function duplikatKontrak(data) {
+  save();
+  var d = JSON.parse(JSON.stringify(data));
+  d.id = uid(); d.created = Date.now(); delete d.updated;
+  d.f.KEG = 'Salinan – ' + (d.f.KEG || '');
+  Object.keys(d.nomor || {}).forEach(function (k) { d.nomor[k].no = ''; d.nomor[k].tgl = ''; });
+  d.f.TGL_MULAI_ISO = ''; d.f.TGL_SELESAI_ISO = '';
+  S = d; lastSaved = ''; fix(); save(); renderAll(); changed(); show('pek');
+  toast('Salinan dibuat. Nomor dan tanggal surat dikosongkan, silakan ganti nama kegiatan.');
+}
+var arsipQ = '';
+function waktu(t) { if (!t) return '-'; var d = new Date(t); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + '.' + pad2(d.getMinutes()); }
+function lastBackup() { try { return +localStorage.getItem('pl-backup-at') || 0; } catch (e) { return 0; } }
+function renderArsip() {
+  var host = document.getElementById('s_arsip');
+  arsipAll().then(function (list) {
+    list.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+    host.innerHTML = '';
+    var lb = lastBackup(), berubah = list.filter(function (r) { return (r.updated || 0) > lb; }).length;
+    var c0 = el('<div class="card"><div class="row"><button class="btn p" id="aNew">+ Kontrak baru</button>' +
+      '<input id="aQ" placeholder="Cari kegiatan, penyedia, nomor SPK…" style="flex:1;min-width:200px">' +
+      '<button class="btn" id="aBak">Cadangkan semua (.json)</button><label class="btn" style="cursor:pointer">Pulihkan dari cadangan<input type="file" accept=".json" id="aRes" style="display:none"></label></div>' +
+      '<p class="hint" style="margin:8px 0 0">Kontrak tersimpan otomatis di perangkat ini. Cadangan terakhir: <b>' + (lb ? waktu(lb) : 'belum pernah') + '</b>.</p>' +
+      (berubah && list.length && (!lb || Date.now() - lb > 7 * 864e5 || berubah >= 3) ? '<div class="warn">Ada ' + berubah + ' kontrak yang belum dicadangkan. Klik <b>Cadangkan semua</b> dan simpan file-nya (misalnya di Google Drive atau flashdisk) supaya aman kalau data browser terhapus.</div>' : '') + '</div>');
+    host.appendChild(c0);
+    var q = c0.querySelector('#aQ'); q.value = arsipQ;
+    var box = el('<div class="card" style="padding:6px 8px"></div>'); host.appendChild(box);
+    function draw() {
+      var s = arsipQ.toLowerCase();
+      var rows = list.filter(function (r) {
+        if (!s) return true;
+        var f = r.f || {}; return [f.KEG, f.VND, f.PENGADAAN, (r.nomor && r.nomor.SPK && r.nomor.SPK.no) || ''].join(' ').toLowerCase().indexOf(s) >= 0;
+      });
+      if (!rows.length) { box.innerHTML = '<p class="hint" style="padding:10px">' + (list.length ? 'Tidak ada kontrak yang cocok.' : 'Belum ada kontrak.') + '</p>'; return; }
+      var h = '<div style="overflow-x:auto"><table class="ed"><thead><tr><th>Kegiatan</th><th>Penyedia</th><th style="text-align:right">Nilai kontrak</th><th>SPK</th><th>Diubah</th><th></th></tr></thead><tbody>';
+      rows.forEach(function (r) {
+        var f = r.f || {}, V = null; try { V = PL.computeVals(r); } catch (e) {}
+        var aktif = r.id === S.id;
+        h += '<tr' + (aktif ? ' style="background:var(--acc2)"' : '') + '><td style="padding-top:9px"><b>' + E(f.KEG || '(tanpa nama)') + '</b>' + (aktif ? ' <span class="hint">· sedang dibuka</span>' : '') + '<div class="hint">' + E(f.PENGADAAN || '') + '</div></td>' +
+          '<td style="padding-top:9px">' + E(f.VND || '-') + '</td><td class="tot">' + (V ? 'Rp ' + V.NEGO : '-') + '</td>' +
+          '<td style="padding-top:9px;font-size:12px">' + (V && r.nomor && r.nomor.SPK && r.nomor.SPK.no ? E(V.NO_SPK) + '<div class="hint">' + E(V.TGL_SPK) + '</div>' : '<span class="hint">belum ada</span>') + '</td>' +
+          '<td style="padding-top:9px;font-size:12px;white-space:nowrap">' + waktu(r.updated) + '</td>' +
+          '<td style="white-space:nowrap;padding-top:6px">' + (aktif ? '' : '<button class="btn sm p" data-a="open" data-id="' + r.id + '">Buka</button> ') +
+          '<button class="btn sm" data-a="dup" data-id="' + r.id + '">Duplikat</button> ' +
+          (aktif ? '' : '<button class="btn sm" data-a="del" data-id="' + r.id + '">Hapus</button>') + '</td></tr>';
+      });
+      box.innerHTML = h + '</tbody></table></div>';
+      box.querySelectorAll('[data-a]').forEach(function (b) {
+        b.onclick = function () {
+          var r = list.find(function (x) { return x.id === b.dataset.id; }); if (!r) return;
+          if (b.dataset.a === 'open') bukaKontrak(JSON.parse(JSON.stringify(r)));
+          if (b.dataset.a === 'dup') duplikatKontrak(r);
+          if (b.dataset.a === 'del' && ask('Hapus kontrak "' + ((r.f && r.f.KEG) || 'tanpa nama') + '" dari perangkat ini?')) arsipDel(r.id).then(function () { toast('Kontrak dihapus.'); renderArsip(); });
+        };
+      });
+    }
+    q.oninput = function () { arsipQ = q.value; draw(); };
+    c0.querySelector('#aNew').onclick = function () { kontrakBaru(); };
+    c0.querySelector('#aBak').onclick = function () {
+      save();
+      arsipAll().then(function (all) {
+        var d = new Date(), nm = 'cadangan-kontrak-PL-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.json';
+        download(nm, PL.utf8(JSON.stringify({ type: 'pl-arsip', v: 1, dibuat: Date.now(), kontrak: all })));
+        try { localStorage.setItem('pl-backup-at', String(Date.now())); } catch (e) {}
+        setTimeout(renderArsip, 500);
+      });
+    };
+    c0.querySelector('#aRes').onchange = function (e) {
+      var file = e.target.files[0]; e.target.value = ''; if (!file) return;
+      file.text().then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (x) { return toast('File tidak valid'); }
+        var recs = j && j.type === 'pl-arsip' ? j.kontrak : (j && j.f ? [j] : null);
+        if (!recs) return toast('File ini bukan cadangan kontrak.');
+        var have = {}; list.forEach(function (r) { have[r.id] = r; });
+        var n = 0;
+        Promise.all(recs.map(function (r) {
+          if (!r.id) r.id = uid();
+          if (have[r.id] && (have[r.id].updated || 0) >= (r.updated || 0)) return null;
+          n++; return arsipPut(r);
+        })).then(function () { toast(n + ' kontrak dipulihkan / diperbarui.'); renderArsip(); });
+      });
+    };
+    draw();
+  });
 }
 function kopOtomatis() {
   var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 261;
@@ -1429,6 +1557,7 @@ function fix() {
   var d = PL_DEFAULT(); S.kw = Object.assign(d.kw, S.kw || {}); S.f = Object.assign(d.f, S.f || {}); S.nomor = Object.assign(d.nomor, S.nomor || {}); S.rab = Object.assign(d.rab, S.rab || {}); S.ppnHps = S.ppnHps || d.ppnHps; S.ppnKontrak = S.ppnKontrak || d.ppnKontrak; }
 var tm;
 function changed(light) {
+  var hk = document.getElementById('hdrK'); if (hk) hk.textContent = 'Kontrak: ' + ((S.f && S.f.KEG) || '(tanpa nama)');
   var T = PL.totals(S);
   document.getElementById('cHps').textContent = fmt(T.hps.total);
   document.getElementById('cPnw').textContent = fmt(T.pnw.total);
@@ -1437,12 +1566,14 @@ function changed(light) {
   clearTimeout(tm); tm = setTimeout(save, 300);
 }
 function renderAll() { renderFields(); renderRab(); renderJdw(); }
+if (!S.id) { S.id = uid(); S.created = Date.now(); }
 fix(); renderAll(); changed();
 var dl = document.createElement('datalist'); dl.id = 'satuanList';
 ['Paket','Orang','Orang/Hari','OK','Kegiatan','Unit','Buah','Lembar','Set','Kotak','Porsi','Hari','Bulan','Jam','m2','Lot','Ls'].forEach(function (s) { var o = document.createElement('option'); o.value = s; dl.appendChild(o); });
 document.body.appendChild(dl);
 var t0; try { t0 = sessionStorage.getItem(KEY + '-tab'); } catch (e) {}
 show(t0 || 'pek');
+setTimeout(function () { arsipAll().then(function (l) { var lb = lastBackup(); var n = l.filter(function (r) { return (r.updated || 0) > lb; }).length; if (l.length >= 2 && n && (!lb || Date.now() - lb > 7 * 864e5)) toast('Pengingat: cadangkan Daftar Kontrak (tab Daftar Kontrak → Cadangkan semua).'); }); }, 2500);
 
 /* ---------- cek versi terbaru (versi GitHub) ---------- */
 if (window.APP_VERSION) {

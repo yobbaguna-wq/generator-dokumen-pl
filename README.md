@@ -14,10 +14,10 @@ layar utama dan dipakai tanpa internet.
 ## Cara pakai
 1. Buka alamat GitHub Pages repo ini di Chrome atau Edge (laptop / tablet / HP).
 2. Klik **Instal aplikasi** di kanan atas, atau menu ⋮ → **Instal aplikasi** / **Tambahkan ke layar utama**.
-3. Data tersimpan **di perangkat itu saja**. Simpan cadangan secara rutin:
-   tab **Unduh → Simpan data (.json)**.
-4. Untuk memindahkan data dari versi online (Claude), simpan data (.json) di sana lalu
-   **Muat data (.json)** di sini, dan sebaliknya.
+3. Setiap kontrak tersimpan otomatis di tab **Daftar Kontrak** (bisa dibuka, diduplikat, dihapus).
+   Data hanya ada **di perangkat itu**, jadi buat cadangan rutin: **Daftar Kontrak → Cadangkan semua (.json)**.
+4. Untuk memindahkan data dari versi online (Claude), simpan kontrak (.json) di sana lalu
+   **Pulihkan dari cadangan** di sini, dan sebaliknya.
 
 Fitur AI (isi latar belakang/maksud tujuan dengan AI, baca PDF jadwal hasil scan) hanya ada
 di versi online di Claude. Di versi ini tersedia **Isi otomatis (template)**, dan PDF jadwal yang
