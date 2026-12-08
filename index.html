@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Dokumen Pengadaan Langsung</title>
-<script>window.APP_VERSION='2026.12.08-0504';</script>
+<script>window.APP_VERSION='2026.12.08-0516';</script>
 <meta name="theme-color" content="#2e3034">
 <meta name="description" content="Generator 17 dokumen pengadaan langsung (KAK s.d. BA Pembayaran) dalam format Word.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1424,7 +1424,13 @@ function duplikatKontrak(data) {
   S = d; lastSaved = ''; fix(); save(); renderAll(); changed(); show('pek');
   toast('Salinan dibuat. Nomor dan tanggal surat dikosongkan, silakan ganti nama kegiatan.');
 }
-var arsipQ = '';
+var arsipQ = '', arsipOpen = {};
+function tahunK(r) {
+  var f = r.f || {}, t = String(f.TA || '').trim();
+  if (/^\d{4}$/.test(t)) return t;
+  var s = r.nomor && r.nomor.SPK && r.nomor.SPK.tgl; if (s) return s.slice(0, 4);
+  return r.created ? String(new Date(r.created).getFullYear()) : '?';
+}
 function waktu(t) { if (!t) return '-'; var d = new Date(t); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + '.' + pad2(d.getMinutes()); }
 function lastBackup() { try { return +localStorage.getItem('pl-backup-at') || 0; } catch (e) { return 0; } }
 function renderArsip() {
@@ -1448,19 +1454,33 @@ function renderArsip() {
         var f = r.f || {}; return [f.KEG, f.VND, f.PENGADAAN, (r.nomor && r.nomor.SPK && r.nomor.SPK.no) || ''].join(' ').toLowerCase().indexOf(s) >= 0;
       });
       if (!rows.length) { box.innerHTML = '<p class="hint" style="padding:10px">' + (list.length ? 'Tidak ada kontrak yang cocok.' : 'Belum ada kontrak.') + '</p>'; return; }
-      var h = '<div style="overflow-x:auto"><table class="ed"><thead><tr><th>Kegiatan</th><th>Penyedia</th><th style="text-align:right">Nilai kontrak</th><th>SPK</th><th>Diubah</th><th></th></tr></thead><tbody>';
-      rows.forEach(function (r) {
-        var f = r.f || {}, V = null; try { V = PL.computeVals(r); } catch (e) {}
-        var aktif = r.id === S.id;
-        h += '<tr' + (aktif ? ' style="background:var(--acc2)"' : '') + '><td style="padding-top:9px"><b>' + E(f.KEG || '(tanpa nama)') + '</b>' + (aktif ? ' <span class="hint">· sedang dibuka</span>' : '') + '<div class="hint">' + E(f.PENGADAAN || '') + '</div></td>' +
-          '<td style="padding-top:9px">' + E(f.VND || '-') + '</td><td class="tot">' + (V ? 'Rp ' + V.NEGO : '-') + '</td>' +
-          '<td style="padding-top:9px;font-size:12px">' + (V && r.nomor && r.nomor.SPK && r.nomor.SPK.no ? E(V.NO_SPK) + '<div class="hint">' + E(V.TGL_SPK) + '</div>' : '<span class="hint">belum ada</span>') + '</td>' +
-          '<td style="padding-top:9px;font-size:12px;white-space:nowrap">' + waktu(r.updated) + '</td>' +
-          '<td style="white-space:nowrap;padding-top:6px">' + (aktif ? '' : '<button class="btn sm p" data-a="open" data-id="' + r.id + '">Buka</button> ') +
-          '<button class="btn sm" data-a="dup" data-id="' + r.id + '">Duplikat</button> ' +
-          (aktif ? '' : '<button class="btn sm" data-a="del" data-id="' + r.id + '">Hapus</button>') + '</td></tr>';
+      var groups = {};
+      rows.forEach(function (r) { var y = tahunK(r); (groups[y] = groups[y] || []).push(r); });
+      var years = Object.keys(groups).sort(function (x, y) { return y === '?' ? -1 : x === '?' ? 1 : (+y) - (+x); });
+      var aktifY = tahunK(S);
+      var h = '';
+      years.forEach(function (y, gi) {
+        var g = groups[y], tot = 0;
+        g.forEach(function (r) { try { tot += PL.totals(r).nego.total; } catch (e) {} });
+        var open = s || y === aktifY || gi === 0 || arsipOpen[y];
+        h += '<details data-y="' + E(y) + '"' + (open ? ' open' : '') + ' style="margin:4px 0 10px"><summary style="cursor:pointer;padding:8px 6px;font-weight:650;font-size:15px">' +
+          (y === '?' ? 'Tahun belum diisi' : 'Tahun Anggaran ' + E(y)) + ' <span class="hint" style="font-weight:400">· ' + g.length + ' kontrak · total Rp ' + fmt(tot) + '</span></summary>' +
+          '<div style="overflow-x:auto"><table class="ed" style="table-layout:fixed;min-width:860px"><colgroup><col style="width:26%"><col style="width:15%"><col style="width:13%"><col style="width:17%"><col style="width:11%"><col style="width:18%"></colgroup><thead><tr><th>Kegiatan</th><th>Penyedia</th><th style="text-align:right">Nilai kontrak</th><th>SPK</th><th>Diubah</th><th></th></tr></thead><tbody>';
+        g.forEach(function (r) {
+          var f = r.f || {}, V = null; try { V = PL.computeVals(r); } catch (e) {}
+          var aktif = r.id === S.id;
+          h += '<tr' + (aktif ? ' style="background:var(--acc2)"' : '') + '><td style="padding-top:9px"><b>' + E(f.KEG || '(tanpa nama)') + '</b>' + (aktif ? ' <span class="hint">· sedang dibuka</span>' : '') + '<div class="hint">' + E(f.PENGADAAN || '') + '</div></td>' +
+            '<td style="padding-top:9px">' + E(f.VND || '-') + '</td><td class="tot">' + (V ? 'Rp ' + V.NEGO : '-') + '</td>' +
+            '<td style="padding-top:9px;font-size:12px">' + (V && r.nomor && r.nomor.SPK && r.nomor.SPK.no ? E(V.NO_SPK) + '<div class="hint">' + E(V.TGL_SPK) + '</div>' : '<span class="hint">belum ada</span>') + '</td>' +
+            '<td style="padding-top:9px;font-size:12px;white-space:nowrap">' + waktu(r.updated) + '</td>' +
+            '<td style="padding-top:6px">' + (aktif ? '' : '<button class="btn sm p" data-a="open" data-id="' + r.id + '">Buka</button> ') +
+            '<button class="btn sm" data-a="dup" data-id="' + r.id + '">Duplikat</button> ' +
+            (aktif ? '' : '<button class="btn sm" data-a="del" data-id="' + r.id + '">Hapus</button>') + '</td></tr>';
+        });
+        h += '</tbody></table></div></details>';
       });
-      box.innerHTML = h + '</tbody></table></div>';
+      box.innerHTML = h;
+      box.querySelectorAll('details').forEach(function (d) { d.addEventListener('toggle', function () { arsipOpen[d.dataset.y] = d.open; }); });
       box.querySelectorAll('[data-a]').forEach(function (b) {
         b.onclick = function () {
           var r = list.find(function (x) { return x.id === b.dataset.id; }); if (!r) return;
